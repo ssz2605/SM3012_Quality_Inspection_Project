@@ -1,8 +1,8 @@
 ﻿# SM3012 Quality Inspection Project
 
-A camera-based product inspection system built for our SM3012 project. It uses a USB webcam and a YOLOv8 model to measure product height on a conveyor, decide whether a product should pass or be rejected, and coordinate the physical reject action through an Arduino.
+This is our SM3012 (Advanced Cyber Physical Systems) project: an automated quality inspection system for products moving on a conveyor. The system measures product height from a camera feed, checks whether it falls within the allowed tolerance, and then accepts or rejects the product.
 
-The project also includes a Flask dashboard for live monitoring, calibration, hardware controls, and inspection reports.
+We built the software around a live dashboard called **FORCE Quality Inspection**, which shows inspection results, batch summaries, SPC charts, and inspection history.
 
 ## Team
 
@@ -10,175 +10,155 @@ The project also includes a Flask dashboard for live monitoring, calibration, ha
 - Lavanya Chandel (24BSM035)
 - Shreya Saxena (24BSM057)
 
-## What the system does
+## Project overview
 
-- Captures live frames from a USB webcam using OpenCV.
-- Detects and tracks products with YOLOv8 and ByteTrack.
-- Converts pixel measurements to millimetres using a calibration file.
-- Classifies each product as `PASS`, `REJECT`, or `INVALID`.
-- Stores inspection results in a local SQLite database.
-- Sends motor and reject commands to an Arduino over USB serial.
-- Uses entry and reject-station sensor events to keep reject decisions in order.
-- Shows live status, charts, calibration, and reports in a web dashboard.
+Manual inspection is slow and can vary from person to person. In this project, we wanted a simple automated setup that could inspect each box consistently and keep a record of every result.
 
-## How it works
+The system captures each product using a USB webcam, detects the product with YOLOv8, measures its height, and compares the measured value with the target height and tolerance. Based on that comparison, the product is marked as:
 
-```mermaid
-flowchart TD
-    A[USB Camera] --> B[OpenCV frame capture]
-    B --> C[YOLOv8 detection + ByteTrack ID]
-    C --> D[Height measurement in pixels]
+- **PASS** when the height is within tolerance
+- **REJECT** when the height is outside tolerance
+- **INVALID** when the reading cannot be trusted (for example, insufficient samples or measurement issues)
+
+Accepted products continue on the line, while rejected products are handled by the reject mechanism. The dashboard also keeps batch-wise records and shows X-bar and R charts for basic process monitoring.
+
+## How the system works
+
+`mermaid
+flowchart LR
+    A[USB camera] --> B[Frame capture]
+    B --> C[YOLOv8 detection and tracking]
+    C --> D[Height measurement]
     D --> E[Calibration: pixels to mm]
-    E --> F{Inspection decision}
+    E --> F{Decision}
     F -->|Within tolerance| G[PASS]
     F -->|Outside tolerance| H[REJECT]
-    F -->|Cannot measure safely| I[INVALID]
-    G --> J[Save result to SQLite]
+    F -->|Not reliable| I[INVALID]
+    G --> J[SQLite record]
     H --> J
     I --> J
-    J --> K[Reject coordinator queue]
-    K --> L[Arduino serial commands]
-    M[Entry sensor] --> L
-    N[Reject station sensor] --> L
-    L --> O[Conveyor motor / reject servo]
-    J --> P[Flask dashboard and reports]
-```
+    J --> K[Reject coordinator]
+    K --> L[Arduino controller]
+    L --> M[Conveyor and reject servo]
+    J --> N[Dashboard, batch stats, SPC, reports]
+`
 
-## Project structure
+## Main features
 
-```text
-SM3012_Quality_Inspection_Project/
-|-- app.py                     # Flask app entry point
-|-- best.pt                    # Trained YOLO model
-|-- requirements.txt           # Python dependencies
-|-- config.example.json        # Sample calibration config
-|-- hardware.example.json      # Sample simulation hardware config
-|-- hardware.arduino.example.json
-|
+- Live camera-based inspection from a USB webcam
+- Product detection and tracking using YOLOv8 and ByteTrack
+- Pixel-to-millimetre calibration for height measurement
+- Configurable target height, tolerance, and measurement settings
+- PASS / REJECT / INVALID decision logic
+- Arduino-based conveyor and reject control over serial communication
+- FIFO reject coordination using entry and reject-station events
+- Dashboard pages for live inspection, batch monitoring, SPC analytics, and inspection history
+- PDF report generation and SQLite storage
+- Simulation mode for testing without physical hardware
+
+## Repository structure
+
+`	ext
+.
+|-- app.py                         Flask application entry point
+|-- best.pt                        YOLO model used for detection
+|-- requirements.txt               Python dependencies
+|-- config.example.json            Example calibration/settings file
+|-- hardware.example.json          Example simulation hardware config
+|-- hardware.arduino.example.json  Example Arduino hardware config
 |-- arduino/
-|   `-- quality_inspection_controller/
-|       |-- quality_inspection_controller.ino
-|       `-- config.h
-|
-|-- vision/
-|   |-- detector.py            # Detection, tracking, measurement
-|   |-- calibration.py         # Pixel-to-mm calibration logic
-|   |-- calibrate.py           # Calibration helper script
-|   `-- stream.py              # Video streaming helpers
-|
-|-- hardware/
-|   |-- base.py                # Hardware interface
-|   |-- serial.py              # Arduino serial controller
-|   |-- simulation.py          # Simulation mode
-|   |-- coordinator.py         # Reject queue coordination
-|   `-- settings.py            # Hardware config loading
-|
-|-- routes/
-|   |-- control.py             # Motor/actuator controls
-|   |-- hardware.py            # Hardware status/config routes
-|   |-- calibration.py         # Calibration API
-|   |-- stats.py               # Dashboard statistics
-|   `-- report.py              # PDF report generation
-|
-|-- database/
-|   |-- db.py                  # SQLite connection/setup
-|   |-- models.py              # Database helpers
-|   `-- insert_dummy.py        # Sample data script
-|
-|-- templates/                 # Dashboard HTML pages
-|-- static/                    # CSS and JavaScript
-|-- tests/                     # Unit and integration tests
-`-- docs/
-    |-- ARDUINO_HARDWARE.md
-    |-- paper.pdf
-    `-- report.pdf
-```
+|   -- quality_inspection_controller/   Arduino firmware
+|-- vision/                        Detection, calibration, and streaming
+|-- hardware/                      Hardware abstraction and reject coordination
+|-- routes/                        Flask API routes
+|-- database/                      SQLite database helpers
+|-- templates/                     Dashboard pages
+|-- static/                        CSS and JavaScript
+|-- tests/                         Automated tests
+-- docs/                          Hardware notes and project documents
+`
 
 ## Setup
 
-### 1. Create a virtual environment
+### 1. Install dependencies
 
-Windows PowerShell:
-
-```powershell
+`powershell
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
-```
+`
 
-### 2. Add local configuration
+### 2. Create local config files
 
-The real config files are kept local and are not committed to Git.
+config.json and hardware.json are kept local and are ignored by Git.
 
-```powershell
+`powershell
 Copy-Item config.example.json config.json
 Copy-Item hardware.example.json hardware.json
-```
+`
 
-For Arduino mode, use `hardware.arduino.example.json` as the starting point and set the correct COM port.
+If you are using Arduino hardware, start from hardware.arduino.example.json and set the correct COM port.
 
-### 3. Calibrate the camera
+### 3. Calibrate the measurement
 
-The system needs a valid `pixels_per_mm` value before height measurements can be trusted.
+Calibration is needed before height values can be trusted.
 
-Interactive calibration (if OpenCV GUI is available):
+Interactive calibration:
 
-```powershell
+`powershell
 python -m vision.calibrate --image reference.jpg --height-mm 50
-```
+`
 
-Headless calibration using measured pixel coordinates:
+Headless calibration:
 
-```powershell
+`powershell
 python -m vision.calibrate --image reference.jpg --height-mm 50 --top-y 120 --bottom-y 220
-```
+`
 
-This writes calibration values to `config.json`.
+The calibration values are saved to config.json.
 
-## Running the app
+## Running the project
 
-```powershell
+`powershell
 python app.py
-```
+`
 
-Then open:
+Open the dashboard at:
 
-```text
+`	ext
 http://127.0.0.1:5000
-```
+`
 
-If you need a different camera:
+To use a different camera index:
 
-```powershell
-$env:CAMERA_INDEX = "1"
+`powershell
+ = "1"
 python app.py
-```
+`
 
-## Hardware notes
+## Hardware and safety
 
-The hardware side is designed around an Arduino Uno, a USB webcam, conveyor motors, an entry sensor, a reject sensor, and a servo-based reject mechanism.
+The physical setup uses a USB webcam, Arduino Uno, conveyor motors, entry/reject sensors, and a servo-based reject mechanism. The Arduino firmware and wiring notes are in:
 
-Before connecting real hardware, read:
+- docs/ARDUINO_HARDWARE.md
 
-- `docs/ARDUINO_HARDWARE.md`
+Please take care while testing with real hardware:
 
-Important safety points:
-
-- Use a physical emergency stop in the motor and servo power path.
-- Do not power motors or servos from the Arduino 5V pin.
-- Keep simulation mode available for testing without the machine.
-- Physical hardware behaviour should be validated on the actual setup before deployment.
+- Keep a physical emergency stop in the actuator power path.
+- Do not power motors or the servo directly from the Arduino 5V pin.
+- Test in simulation mode before connecting the full machine.
+- Validate sensor timing and reject action on the actual conveyor setup.
 
 ## Testing
 
-The repository includes Python tests for calibration, hardware settings, serial communication, coordinator logic, stats, and simulated app behaviour.
+The repository includes tests for calibration, hardware settings, serial communication, reject coordination, stats, and simulation behaviour.
 
-```powershell
+`powershell
 python -m unittest discover -s tests -v
-```
+`
 
 ## Notes
 
-- `best.pt` must be present in the project root.
-- `config.json`, `hardware.json`, local logs, and the local database are intentionally ignored by Git.
-- The dashboard is meant for local/demo use; authentication and deployment hardening would be needed for a real production setup.
+- est.pt should be present in the project root.
+- Local runtime files such as config.json, hardware.json, logs, and the SQLite database are not pushed to GitHub.
+- The current system is a project prototype and should be validated carefully before any real industrial use.
