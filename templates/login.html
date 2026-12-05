@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>FORCE | Secure Access</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}" />
+  </head>
+  <body class="login-body">
+    <main class="login-shell">
+      <section class="login-brand-panel" aria-label="System information">
+        <div class="login-brand">
+          <span class="brand-mark"><i class="fa-solid fa-microchip"></i></span>
+          <span class="brand-copy">
+            <strong>FORCE</strong>
+            <span>Quality Inspection System</span>
+          </span>
+        </div>
+
+        <div class="login-brand-copy">
+          <span class="eyebrow">Production line control</span>
+          <h1>Precision inspection.<br />Clear decisions.</h1>
+          <p>
+            Secure operator access to camera inspection, sorting control, calibration,
+            and production reporting.
+          </p>
+        </div>
+
+        <div class="login-status-list">
+          <div class="login-status-item">
+            <span class="status-dot" data-tone="good"></span>
+            <div><strong>Inspection pipeline</strong><span>Camera, detection, and measurement runtime</span></div>
+          </div>
+          <div class="login-status-item">
+            <span class="status-dot" data-tone="good"></span>
+            <div><strong>Sorting control</strong><span>Conveyor, reject actuator, and safety latch</span></div>
+          </div>
+          <div class="login-status-item">
+            <span class="status-dot" data-tone="warning"></span>
+            <div><strong>Hardware mode</strong><span>Verify simulation or Arduino connection after sign-in</span></div>
+          </div>
+        </div>
+
+        <p class="login-footnote">Authorized operators only · Session access is stored locally</p>
+      </section>
+
+      <section class="login-panel">
+        <div class="login-card">
+          <div class="login-icon">
+            <i class="fa-solid fa-lock"></i>
+          </div>
+
+          <div class="login-heading">
+            <span class="eyebrow">Operator access</span>
+            <h2>Sign in to control panel</h2>
+            <p>Enter the operator password to continue.</p>
+          </div>
+
+          <div class="alert alert-danger d-none" id="errorAlert" role="alert">
+            <i class="fa-solid fa-circle-exclamation me-2"></i>
+            <span id="errorMsg">Wrong password. Try again.</span>
+          </div>
+
+          <form id="loginForm" novalidate>
+            <label class="login-field" for="password">
+              <span>Password</span>
+              <div class="login-input-group">
+                <i class="fa-solid fa-key"></i>
+                <input
+                  type="password"
+                  id="password"
+                  placeholder="Enter operator password"
+                  autocomplete="current-password"
+                  autofocus
+                />
+                <button type="button" id="togglePwd" aria-label="Show password">
+                  <i class="fa-solid fa-eye" id="eyeIcon"></i>
+                </button>
+              </div>
+            </label>
+
+            <button type="submit" class="login-submit" id="loginBtn">
+              <span id="btnText"><i class="fa-solid fa-right-to-bracket"></i> Sign in</span>
+              <span id="btnSpinner" class="d-none">
+                <span class="spinner-border spinner-border-sm"></span> Signing in
+              </span>
+            </button>
+          </form>
+
+          <div class="login-security">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Access is limited to this browser session.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  </body>
+</html>

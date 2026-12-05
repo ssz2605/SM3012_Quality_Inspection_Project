@@ -1,0 +1,38 @@
+{
+  "mode": "simulation",
+  "serial": {
+    "port": "",
+    "baud_rate": 115200,
+    "timeout_seconds": 2.0,
+    "reconnect_interval_seconds": 3.0,
+    "max_reconnect_attempts": 0
+  },
+  "conveyor": {
+    "default_speed": 180,
+    "reverse_speed": 120,
+    "brake_on_stop": false
+  },
+  "servo": {
+    "neutral_angle": 10,
+    "reject_angle": 80,
+    "move_ms": 400,
+    "hold_ms": 700
+  },
+  "sensors": {
+    "entry_name": "entry",
+    "reject_name": "reject",
+    "debounce_ms": 80
+  },
+  "safety": {
+    "invalid_policy": "reject",
+    "queue_timeout_seconds": 30.0,
+    "max_queue_size": 100,
+    "unknown_sensor_policy": "log_only",
+    "serial_loss_policy": "stop_conveyor",
+    "software_estop_requires_resume": true
+  },
+  "logging": {
+    "level": "INFO",
+    "file": "logs/inspection.log"
+  }
+}

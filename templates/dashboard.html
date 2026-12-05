@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>FORCE | Quality Inspection Control</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  </head>
+  <body class="app-body">
+    <div class="app-shell" id="appShell">
+      <div class="sidebar-backdrop" data-sidebar-close></div>
+
+      <aside class="app-sidebar" id="sidebar" aria-label="Primary navigation">
+        <div class="sidebar-head">
+          <a class="brand" href="#dashboard" data-page-link="dashboard" aria-label="FORCE dashboard">
+            <span class="brand-mark"><i class="fa-solid fa-microchip"></i></span>
+            <span class="brand-copy">
+              <strong>FORCE</strong>
+              <span>Quality Inspection</span>
+            </span>
+          </a>
+          <button class="icon-button sidebar-toggle" id="btnCollapse" type="button" aria-label="Collapse navigation" aria-expanded="true">
+            <i class="fa-solid fa-angles-left" id="sidebarCollapseIcon"></i>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav" id="sidebarNav">
+          <div class="nav-group">
+            <span class="nav-group-label">Operations</span>
+            <a class="nav-link active" href="#dashboard" data-page-target="dashboard" aria-current="page">
+              <i class="fa-solid fa-chart-pie"></i><span>Dashboard</span>
+            </a>
+            <a class="nav-link" href="#live-inspection" data-page-target="live-inspection">
+              <i class="fa-solid fa-circle-play"></i><span>Live Inspection</span>
+            </a>
+            <a class="nav-link" href="#batch-monitor" data-page-target="batch-monitor">
+              <i class="fa-solid fa-layer-group"></i><span>Batch Monitor</span>
+            </a>
+            <a class="nav-link" href="#spc-analytics" data-page-target="spc-analytics">
+              <i class="fa-solid fa-chart-line"></i><span>SPC Analytics</span>
+            </a>
+          </div>
+          <div class="nav-group">
+            <span class="nav-group-label">Records</span>
+            <a class="nav-link" href="#inspection-history" data-page-target="inspection-history">
+              <i class="fa-solid fa-table-list"></i><span>Inspection History</span>
+            </a>
+          </div>
+          <div class="nav-group">
+            <span class="nav-group-label">System</span>
+            <a class="nav-link" href="#vision-camera" data-page-target="vision-camera">
+              <i class="fa-solid fa-camera"></i><span>Vision &amp; Camera</span>
+            </a>
+            <a class="nav-link" href="#sorting-conveyor" data-page-target="sorting-conveyor">
+              <i class="fa-solid fa-arrows-turn-right"></i><span>Sorting &amp; Conveyor</span>
+            </a>
+            <a class="nav-link" href="#hardware-status" data-page-target="hardware-status">
+              <i class="fa-solid fa-server"></i><span>Hardware Status</span>
+            </a>
+            <a class="nav-link" href="#ros-status" data-page-target="ros-status">
+              <i class="fa-solid fa-diagram-project"></i><span>ROS 2 Status</span>
+            </a>
+            <a class="nav-link" href="#calibration-settings" data-page-target="calibration-settings">
+              <i class="fa-solid fa-sliders"></i><span>Calibration &amp; Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="sidebar-status">
+            <span class="meta-label">Line status</span>
+            <span class="status-line">
+              <span class="status-dot" id="sidebarLineDot" data-tone="neutral"></span>
+              <span id="lineStatus">Loading</span>
+            </span>
+            <span class="sidebar-subtext" id="sidebarHardwareMode">Detecting hardware</span>
+          </div>
+          <button class="button button-ghost button-block" type="button" onclick="logout()">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i><span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <button class="icon-button mobile-menu" id="mobileMenuBtn" type="button" aria-label="Open navigation">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="page-heading">
+            <span class="eyebrow" id="pageEyebrow">Operations overview</span>
+            <h1 id="pageTitle">Dashboard</h1>
+          </div>
+          <div class="topbar-actions">
+            <span class="system-state" id="systemState">
+              <span class="status-dot" id="systemStatusDot" data-tone="neutral"></span>
+              <span id="systemStatusText">Connecting</span>
+            </span>
+            <span class="topbar-clock" id="headerClock">--:--:--</span>
+            <button class="icon-button" id="themeToggleBtn" type="button" aria-label="Toggle color theme">
+              <i class="fa-solid fa-moon" id="themeIcon"></i>
+            </button>
+          </div>
+        </header>
+
+        <main class="page-content">
+          <section class="app-page active" id="page-dashboard" data-page="dashboard">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Plant floor</span>
+                <h2>Production overview</h2>
+                <p>Real-time line posture, inspection throughput, and reject coordination.</p>
+              </div>
+              <div class="page-actions">
+                <a class="button button-secondary" href="#inspection-history" data-page-link="inspection-history">
+                  <i class="fa-solid fa-file-lines"></i> Reports
+                </a>
+                <a class="button button-primary" href="#live-inspection" data-page-link="live-inspection">
+                  <i class="fa-solid fa-circle-play"></i> Open live workspace
+                </a>
+              </div>
+            </div>
+
+            <div class="metric-grid">
+              <article class="metric-card">
+                <span class="metric-label">Total inspected</span>
+                <strong class="metric-value" id="TotalBoxes">--</strong>
+                <span class="metric-meta" id="totalMeta">Awaiting database</span>
+              </article>
+              <article class="metric-card metric-pass">
+                <span class="metric-label">PASS</span>
+                <strong class="metric-value" id="PassCount">--</strong>
+                <span class="metric-meta" id="passMeta">0.0% yield</span>
+              </article>
+              <article class="metric-card metric-reject">
+                <span class="metric-label">REJECT</span>
+                <strong class="metric-value" id="RejectCount">--</strong>
+                <span class="metric-meta" id="rejectMeta">0.0% reject rate</span>
+              </article>
+              <article class="metric-card metric-invalid">
+                <span class="metric-label">INVALID</span>
+                <strong class="metric-value" id="InvalidCount">--</strong>
+                <span class="metric-meta" id="invalidMeta">0.0% invalid rate</span>
+              </article>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div>
+                    <span class="eyebrow">Camera</span>
+                    <h3>Inspection line feed</h3>
+                  </div>
+                  <span class="live-badge"><span class="status-dot" data-tone="good"></span> Live</span>
+                </header>
+                <div class="video-frame video-frame-dashboard">
+                  <img src="{{ url_for('video_feed') }}" alt="Live camera feed from the inspection line" />
+                  <div class="video-placeholder">
+                    <i class="fa-solid fa-video"></i>
+                    <span>Waiting for camera frames</span>
+                  </div>
+                </div>
+                <div class="video-foot">
+                  <span><i class="fa-solid fa-camera"></i> <span id="dashboardCameraSource">Camera source pending</span></span>
+                  <a href="#live-inspection" data-page-link="live-inspection">Open live detail <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+              </section>
+
+              <aside class="panel panel-span-4">
+                <header class="panel-head">
+                  <div>
+                    <span class="eyebrow">Posture</span>
+                    <h3>System status</h3>
+                  </div>
+                  <span class="status-pill" id="overallStatusPill" data-tone="neutral">Unknown</span>
+                </header>
+                <div class="status-list">
+                  <div class="status-row">
+                    <span>Line</span>
+                    <span class="status-line"><span class="status-dot" id="lineStatusDot" data-tone="neutral"></span><strong id="lineStatusValue">Loading</strong></span>
+                  </div>
+                  <div class="status-row">
+                    <span>Hardware</span>
+                    <strong id="hardwareConnectionValue">Checking</strong>
+                  </div>
+                  <div class="status-row">
+                    <span>Mode</span>
+                    <strong id="hardwareModeValue">--</strong>
+                  </div>
+                  <div class="status-row">
+                    <span>Camera</span>
+                    <strong id="cameraStatusValue">--</strong>
+                  </div>
+                  <div class="status-row">
+                    <span>Model</span>
+                    <strong id="modelStatusValue">--</strong>
+                  </div>
+                  <div class="status-row">
+                    <span>Calibration</span>
+                    <strong id="calibrationStatusValue">--</strong>
+                  </div>
+                </div>
+                <div class="queue-strip">
+                  <div><span>Queued</span><strong id="queueDepth">0</strong></div>
+                  <div><span>Pending entry</span><strong id="pendingEntries">0</strong></div>
+                  <div><span>Faults</span><strong id="faultCount">0</strong></div>
+                </div>
+              </aside>
+
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div>
+                    <span class="eyebrow">Weekly output</span>
+                    <h3>Inspection throughput</h3>
+                  </div>
+                  <a class="text-link" href="#batch-monitor" data-page-link="batch-monitor">Batch detail <i class="fa-solid fa-arrow-right"></i></a>
+                </header>
+                <div class="chart-wrap chart-wrap-lg">
+                  <canvas id="lineChart" aria-label="Weekly PASS, REJECT, and INVALID counts"></canvas>
+                  <div class="chart-empty" id="weeklyEmpty">No production data recorded yet.</div>
+                </div>
+              </section>
+
+              <section class="panel panel-span-4">
+                <header class="panel-head">
+                  <div>
+                    <span class="eyebrow">Distribution</span>
+                    <h3>Quality mix</h3>
+                  </div>
+                </header>
+                <div class="chart-wrap chart-wrap-donut">
+                  <canvas id="pieChart" aria-label="PASS, REJECT, and INVALID distribution"></canvas>
+                  <div class="chart-empty" id="pieEmpty">No inspections yet.</div>
+                </div>
+              </section>
+
+              <section class="panel panel-span-12">
+                <header class="panel-head">
+                  <div>
+                    <span class="eyebrow">Statistical process control</span>
+                    <h3>X-bar / R control chart</h3>
+                  </div>
+                  <a class="text-link" href="#spc-analytics" data-page-link="spc-analytics">
+                    SPC detail <i class="fa-solid fa-arrow-right"></i>
+                  </a>
+                </header>
+                <div class="chart-wrap chart-wrap-lg">
+                  <canvas id="spcDashboardChart" aria-label="Dashboard X-bar and R control charts"></canvas>
+                  <div class="chart-empty chart-empty-spc is-visible" id="spcDashboardEmpty">
+                    <i class="fa-solid fa-wave-square"></i>
+                    <strong>No subgroup stream</strong>
+                    <span>X-bar and R limits stay in standby until subgroup measurements are exposed by the backend.</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel panel-span-12">
+                <header class="panel-head">
+                  <div>
+                    <span class="eyebrow">Line controls</span>
+                    <h3>Sorting and safety</h3>
+                  </div>
+                  <span class="panel-caption" id="hardwareStatusText">Control status loading</span>
+                </header>
+                <div class="control-row">
+                  <button class="control-button" id="toggleMainBtn" type="button" data-control-action="main" onclick="toggleMotor('main', this)">
+                    <span class="control-icon"><i class="fa-solid fa-gears"></i></span>
+                    <span><strong id="conveyorControlLabel">Start conveyor</strong><small>Main line motor</small></span>
+                  </button>
+                  <button class="control-button" id="toggleBadBtn" type="button" data-control-action="bad" onclick="toggleMotor('bad', this)">
+                    <span class="control-icon"><i class="fa-solid fa-arrow-down-wide-short"></i></span>
+                    <span><strong id="rejectControlLabel">Start reject lane</strong><small>Reject conveyor</small></span>
+                  </button>
+                  <button class="control-button" id="togglePusherBtn" type="button" data-control-action="pusher" onclick="togglePusher(this)">
+                    <span class="control-icon"><i class="fa-solid fa-hand-point-right"></i></span>
+                    <span><strong id="pusherControlLabel">Run pusher</strong><small>Manual reject actuation</small></span>
+                  </button>
+                  <button class="control-button control-button-danger" id="emergencyBtn" type="button" data-control-action="emergency" onclick="emergencyStop()">
+                    <span class="control-icon"><i class="fa-solid fa-hand"></i></span>
+                    <span><strong>Emergency stop</strong><small>Latch all outputs off</small></span>
+                  </button>
+                  <button class="control-button control-button-warning" type="button" data-control-action="resume" onclick="resumeSystem()">
+                    <span class="control-icon"><i class="fa-solid fa-rotate-left"></i></span>
+                    <span><strong>Resume</strong><small id="resumeHint">Clear software latch</small></span>
+                  </button>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-live-inspection" data-page="live-inspection">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Inspection station</span>
+                <h2>Live inspection</h2>
+                <p>Camera overlays, runtime configuration, and the reject decision queue.</p>
+              </div>
+              <div class="page-actions">
+                <a class="button button-secondary" href="#calibration-settings" data-page-link="calibration-settings">
+                  <i class="fa-solid fa-sliders"></i> Calibration
+                </a>
+              </div>
+            </div>
+
+            <div class="workspace-grid">
+              <section class="panel live-panel">
+                <header class="panel-head">
+                  <div>
+                    <span class="eyebrow">Camera 01</span>
+                    <h3>Measurement station</h3>
+                  </div>
+                  <div class="inline-badges">
+                    <span class="status-pill" id="liveCameraPill" data-tone="neutral">Camera</span>
+                    <span class="status-pill" id="liveModelPill" data-tone="neutral">Model</span>
+                    <span class="status-pill" id="liveCalibrationPill" data-tone="neutral">Calibration</span>
+                  </div>
+                </header>
+                <div class="video-frame video-frame-live">
+                  <img id="videoFeed" src="{{ url_for('video_feed') }}" alt="Live inspection camera feed" />
+                  <div class="video-placeholder">
+                    <i class="fa-solid fa-video"></i>
+                    <span>Waiting for camera frames</span>
+                  </div>
+                  <div class="camera-status-badge" id="cameraFeedStatus" data-tone="neutral" aria-live="polite">Awaiting decision</div>
+                </div>
+                <div class="live-legend">
+                  <span><i class="legend-swatch pass"></i> PASS / within tolerance</span>
+                  <span><i class="legend-swatch reject"></i> REJECT / out of tolerance</span>
+                  <span><i class="legend-swatch invalid"></i> INVALID / no measurement</span>
+                </div>
+              </section>
+
+              <aside class="workspace-side">
+                <section class="panel compact-panel">
+                  <header class="panel-head">
+                    <div><span class="eyebrow">Runtime</span><h3>Vision system</h3></div>
+                  </header>
+                  <div class="status-list">
+                    <div class="status-row"><span>Camera source</span><strong id="visionCameraSource">--</strong></div>
+                    <div class="status-row"><span>Model</span><strong id="visionModelStatus">--</strong></div>
+                    <div class="status-row"><span>Calibration</span><strong id="visionCalibrationStatus">--</strong></div>
+                    <div class="status-row"><span>Target</span><strong id="visionTarget">--</strong></div>
+                    <div class="status-row"><span>Tolerance</span><strong id="visionTolerance">--</strong></div>
+                    <div class="status-row"><span>Scale</span><strong id="visionScale">--</strong></div>
+                  </div>
+                  <p class="inline-alert" id="visionFailureNote" hidden></p>
+                </section>
+
+                <section class="panel compact-panel">
+                  <header class="panel-head">
+                    <div><span class="eyebrow">Reject coordination</span><h3>Decision queue</h3></div>
+                    <span class="status-pill" id="queueStatusPill" data-tone="neutral">0 queued</span>
+                  </header>
+                  <div class="queue-table-wrap">
+                    <table class="data-table data-table-compact">
+                      <thead>
+                        <tr><th>Seq</th><th>Track</th><th>Status</th><th>Height</th></tr>
+                      </thead>
+                      <tbody id="liveQueueBody">
+                        <tr><td colspan="4" class="table-empty">No queued inspections.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p class="panel-caption" id="lastQueueAction">No reject event recorded.</p>
+                </section>
+
+                <section class="panel compact-panel">
+                  <header class="panel-head">
+                    <div><span class="eyebrow">Manual check</span><h3>Inspection decision</h3></div>
+                  </header>
+                  <div class="form-stack">
+                    <div class="field field-compact" id="manualDecisionEntry">
+                      <span>Single-object decision</span>
+                      <div class="manual-decision-row">
+                        <button class="button button-secondary button-small" id="manualDecisionYes" type="button">Yes</button>
+                        <button class="button button-secondary button-small" id="manualDecisionNo" type="button">No</button>
+                      </div>
+                    </div>
+                    <div class="status-row"><span>Result</span><strong id="manualValueResult" data-tone="neutral">Awaiting decision</strong></div>
+                  </div>
+                </section>
+
+                <section class="panel compact-panel">
+                  <header class="panel-head">
+                    <div><span class="eyebrow">Manual controls</span><h3>Inspection line</h3></div>
+                  </header>
+                  <div class="stacked-controls">
+                    <button class="button button-secondary button-block" type="button" data-control-action="main" onclick="toggleMotor('main', this)">
+                      <i class="fa-solid fa-gears"></i> <span data-control-label="main">Start conveyor</span>
+                    </button>
+                    <button class="button button-secondary button-block" type="button" data-control-action="pusher" onclick="togglePusher(this)">
+                      <i class="fa-solid fa-hand-point-right"></i> <span data-control-label="pusher">Run pusher</span>
+                    </button>
+                    <div class="split-actions">
+                      <button class="button button-danger button-block" type="button" data-control-action="emergency" onclick="emergencyStop()">
+                        <i class="fa-solid fa-hand"></i> E-stop
+                      </button>
+                      <button class="button button-warning button-block" type="button" data-control-action="resume" onclick="resumeSystem()">
+                        <i class="fa-solid fa-rotate-left"></i> Resume
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-batch-monitor" data-page="batch-monitor">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Production periods</span>
+                <h2>Batch monitor</h2>
+                <p>Aggregate inspection output and quality composition by production period.</p>
+              </div>
+              <div class="page-actions">
+                <a class="button button-secondary" href="#inspection-history" data-page-link="inspection-history">
+                  <i class="fa-solid fa-table-list"></i> Inspection history
+                </a>
+              </div>
+            </div>
+
+            <div class="metric-grid">
+              <article class="metric-card">
+                <span class="metric-label">Total production</span>
+                <strong class="metric-value" id="batchTotal">--</strong>
+                <span class="metric-meta">All inspected products</span>
+              </article>
+              <article class="metric-card metric-pass">
+                <span class="metric-label">Accepted</span>
+                <strong class="metric-value" id="batchPass">--</strong>
+                <span class="metric-meta" id="batchPassRate">0.0% of total</span>
+              </article>
+              <article class="metric-card metric-reject">
+                <span class="metric-label">Rejected</span>
+                <strong class="metric-value" id="batchReject">--</strong>
+                <span class="metric-meta" id="batchRejectRate">0.0% of total</span>
+              </article>
+              <article class="metric-card metric-invalid">
+                <span class="metric-label">Unmeasured</span>
+                <strong class="metric-value" id="batchInvalid">--</strong>
+                <span class="metric-meta" id="batchInvalidRate">0.0% of total</span>
+              </article>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Monthly output</span><h3>Production by month</h3></div>
+                  <span class="panel-caption">Source: inspection database</span>
+                </header>
+                <div class="chart-wrap chart-wrap-lg">
+                  <canvas id="barChart" aria-label="Monthly PASS, REJECT, and INVALID counts"></canvas>
+                  <div class="chart-empty" id="monthlyEmpty">No monthly production data recorded.</div>
+                </div>
+              </section>
+
+              <section class="panel panel-span-4">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Quality split</span><h3>Batch composition</h3></div>
+                </header>
+                <div class="quality-bar" aria-label="Quality composition">
+                  <span class="quality-segment pass" id="batchPassBar"></span>
+                  <span class="quality-segment reject" id="batchRejectBar"></span>
+                  <span class="quality-segment invalid" id="batchInvalidBar"></span>
+                </div>
+                <div class="legend-list">
+                  <span><i class="legend-swatch pass"></i> PASS <strong id="batchLegendPass">0</strong></span>
+                  <span><i class="legend-swatch reject"></i> REJECT <strong id="batchLegendReject">0</strong></span>
+                  <span><i class="legend-swatch invalid"></i> INVALID <strong id="batchLegendInvalid">0</strong></span>
+                </div>
+                <div class="callout">
+                  <i class="fa-solid fa-circle-info"></i>
+                  <p>Individual batch identifiers are not exposed by the current backend. Figures reflect all recorded inspections.</p>
+                </div>
+              </section>
+
+              <section class="panel panel-span-12">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Weekly series</span><h3>Throughput trend</h3></div>
+                </header>
+                <div class="chart-wrap chart-wrap-lg">
+                  <canvas id="batchTrendChart" aria-label="Weekly inspection throughput trend"></canvas>
+                  <div class="chart-empty" id="batchTrendEmpty">No weekly production data recorded.</div>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-spc-analytics" data-page="spc-analytics">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Statistical process control</span>
+                <h2>SPC analytics</h2>
+                <p>Specification context and measurement control-chart workspace.</p>
+              </div>
+              <div class="page-actions">
+                <a class="button button-secondary" href="#calibration-settings" data-page-link="calibration-settings">
+                  <i class="fa-solid fa-sliders"></i> Calibration settings
+                </a>
+              </div>
+            </div>
+
+            <div class="metric-grid">
+              <article class="metric-card">
+                <span class="metric-label">Target height</span>
+                <strong class="metric-value" id="spcTarget">--</strong>
+                <span class="metric-meta">Product specification</span>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Tolerance</span>
+                <strong class="metric-value" id="spcTolerance">--</strong>
+                <span class="metric-meta">± from target</span>
+              </article>
+              <article class="metric-card metric-pass">
+                <span class="metric-label">Calibration</span>
+                <strong class="metric-value metric-text" id="spcCalibration">--</strong>
+                <span class="metric-meta">Measurement readiness</span>
+              </article>
+              <article class="metric-card metric-invalid">
+                <span class="metric-label">Measurement stream</span>
+                <strong class="metric-value metric-text" id="spcStreamStatus">Standby</strong>
+                <span class="metric-meta">Subgroup data source</span>
+              </article>
+            </div>
+
+            <div class="callout callout-warning">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <p>
+                X-bar and R control limits require subgroup measurements that the current backend does not expose.
+                The chart area remains in standby; no synthetic SPC points are plotted.
+              </p>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-6">
+                <header class="panel-head">
+                  <div><span class="eyebrow">X-bar chart</span><h3>Subgroup mean height</h3></div>
+                  <span class="status-pill" data-tone="warning">Awaiting data</span>
+                </header>
+                <div class="chart-wrap chart-wrap-lg">
+                  <canvas id="spcXbarChart" aria-label="X-bar control chart"></canvas>
+                  <div class="chart-empty chart-empty-spc" id="spcXbarEmpty">
+                    <i class="fa-solid fa-wave-square"></i>
+                    <strong>No subgroup stream</strong>
+                    <span>UCL, CL, and LCL cannot be calculated from aggregate counts alone.</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel panel-span-6">
+                <header class="panel-head">
+                  <div><span class="eyebrow">R chart</span><h3>Within-subgroup range</h3></div>
+                  <span class="status-pill" data-tone="warning">Awaiting data</span>
+                </header>
+                <div class="chart-wrap chart-wrap-lg">
+                  <canvas id="spcRangeChart" aria-label="R control chart"></canvas>
+                  <div class="chart-empty chart-empty-spc" id="spcRangeEmpty">
+                    <i class="fa-solid fa-wave-square"></i>
+                    <strong>No subgroup stream</strong>
+                    <span>Range limits require repeated measurements per product.</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-inspection-history" data-page="inspection-history">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Records</span>
+                <h2>Inspection history</h2>
+                <p>Production-period summaries and archived PDF inspection reports.</p>
+              </div>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-4">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Report export</span><h3>Daily inspection report</h3></div>
+                </header>
+                <div class="form-stack">
+                  <label class="field">
+                    <span>Report date</span>
+                    <input type="date" id="reportDate" class="input" />
+                  </label>
+                  <button class="button button-primary button-block" type="button" onclick="generateReport()">
+                    <i class="fa-solid fa-file-pdf"></i> Generate PDF report
+                  </button>
+                  <p class="field-hint">The report endpoint exports recorded inspection results for the selected date.</p>
+                </div>
+              </section>
+
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Database summary</span><h3>Production by month</h3></div>
+                  <div class="table-tools">
+                    <label class="search-field">
+                      <i class="fa-solid fa-magnifying-glass"></i>
+                      <input type="search" id="historySearch" placeholder="Filter month" aria-label="Filter production history" />
+                    </label>
+                  </div>
+                </header>
+                <div class="table-wrap">
+                  <table class="data-table data-table-wide">
+                    <thead>
+                      <tr>
+                        <th>Month</th>
+                        <th class="numeric">Total</th>
+                        <th class="numeric">PASS</th>
+                        <th class="numeric">REJECT</th>
+                        <th class="numeric">INVALID</th>
+                        <th class="numeric">Pass rate</th>
+                      </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                      <tr><td colspan="6" class="table-empty">No production history recorded.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="callout">
+                  <i class="fa-solid fa-circle-info"></i>
+                  <p>Inspection-level rows are not exposed by the current backend. Use the PDF report for archived product records.</p>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-vision-camera" data-page="vision-camera">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Vision system</span>
+                <h2>Vision &amp; camera</h2>
+                <p>Camera acquisition, model readiness, and measurement configuration.</p>
+              </div>
+              <div class="page-actions">
+                <a class="button button-secondary" href="#live-inspection" data-page-link="live-inspection">
+                  <i class="fa-solid fa-circle-play"></i> Live feed
+                </a>
+                <a class="button button-primary" href="#calibration-settings" data-page-link="calibration-settings">
+                  <i class="fa-solid fa-sliders"></i> Edit configuration
+                </a>
+              </div>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Capture</span><h3>Camera monitor</h3></div>
+                  <span class="status-pill" id="visionCameraPill" data-tone="neutral">Checking</span>
+                </header>
+                <div class="video-frame video-frame-dashboard">
+                  <img src="{{ url_for('video_feed') }}" alt="Vision camera monitor" />
+                  <div class="video-placeholder">
+                    <i class="fa-solid fa-video"></i>
+                    <span>Waiting for camera frames</span>
+                  </div>
+                </div>
+              </section>
+
+              <aside class="workspace-side">
+                <section class="panel compact-panel">
+                  <header class="panel-head">
+                    <div><span class="eyebrow">Acquisition</span><h3>Camera status</h3></div>
+                  </header>
+                  <div class="status-list">
+                    <div class="status-row"><span>Source</span><strong id="visionCameraSourceDetail">--</strong></div>
+                    <div class="status-row"><span>State</span><strong id="visionCameraState">--</strong></div>
+                    <div class="status-row"><span>Model loaded</span><strong id="visionModelLoaded">--</strong></div>
+                    <div class="status-row"><span>Counted products</span><strong id="visionCountedProducts">--</strong></div>
+                  </div>
+                  <div class="field" style="margin-top:0.75rem;">
+                    <span>Camera device</span>
+                    <div style="display:flex;gap:0.5rem;align-items:center;">
+                      <select class="input" id="cameraDeviceSelect" aria-label="Select camera device"></select>
+                      <button class="button button-secondary" type="button" id="cameraDeviceApply">Apply</button>
+                    </div>
+                  </div>
+                  <p class="inline-alert" id="cameraDeviceStatus" hidden></p>
+                  <p class="inline-alert" id="visionCameraError" hidden></p>
+                  <p class="inline-alert" id="visionModelError" hidden></p>
+                </section>
+
+                <section class="panel compact-panel">
+                  <header class="panel-head">
+                    <div><span class="eyebrow">Measurement</span><h3>Inspection configuration</h3></div>
+                  </header>
+                  <div class="status-list">
+                    <div class="status-row"><span>Target height</span><strong id="visionConfigTarget">--</strong></div>
+                    <div class="status-row"><span>Tolerance</span><strong id="visionConfigTolerance">--</strong></div>
+                    <div class="status-row"><span>Trigger X</span><strong id="visionTriggerX">--</strong></div>
+                    <div class="status-row"><span>Measurement zone</span><strong id="visionZone">--</strong></div>
+                    <div class="status-row"><span>Min confidence</span><strong id="visionConfidence">--</strong></div>
+                    <div class="status-row"><span>Samples required</span><strong id="visionSamples">--</strong></div>
+                  </div>
+                  <a class="text-link" href="#calibration-settings" data-page-link="calibration-settings">Open calibration <i class="fa-solid fa-arrow-right"></i></a>
+                </section>
+              </aside>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-sorting-conveyor" data-page="sorting-conveyor">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Material handling</span>
+                <h2>Sorting &amp; conveyor</h2>
+                <p>Conveyor motors, reject actuator, and emergency safety controls.</p>
+              </div>
+              <div class="page-actions">
+                <a class="button button-secondary" href="#hardware-status" data-page-link="hardware-status">
+                  <i class="fa-solid fa-server"></i> Hardware diagnostics
+                </a>
+              </div>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Outputs</span><h3>Conveyor controls</h3></div>
+                  <span class="status-pill" id="conveyorSafetyPill" data-tone="neutral">Checking</span>
+                </header>
+                <div class="control-grid">
+                  <article class="control-card">
+                    <span class="control-icon"><i class="fa-solid fa-gears"></i></span>
+                    <div><h4>Main conveyor</h4><p id="mainConveyorState">State unavailable</p></div>
+                    <button class="button button-secondary" type="button" data-control-action="main" onclick="toggleMotor('main', this)">
+                      <span data-control-label="main">Start conveyor</span>
+                    </button>
+                  </article>
+                  <article class="control-card">
+                    <span class="control-icon"><i class="fa-solid fa-arrow-down-wide-short"></i></span>
+                    <div><h4>Reject lane</h4><p id="rejectConveyorState">State unavailable</p></div>
+                    <button class="button button-secondary" type="button" data-control-action="bad" onclick="toggleMotor('bad', this)">
+                      <span data-control-label="bad">Start reject lane</span>
+                    </button>
+                  </article>
+                  <article class="control-card">
+                    <span class="control-icon"><i class="fa-solid fa-hand-point-right"></i></span>
+                    <div><h4>Reject pusher</h4><p id="pusherState">State unavailable</p></div>
+                    <button class="button button-secondary" type="button" data-control-action="pusher" onclick="togglePusher(this)">
+                      <span data-control-label="pusher">Run pusher</span>
+                    </button>
+                  </article>
+                  <article class="control-card">
+                    <span class="control-icon"><i class="fa-solid fa-gauge-high"></i></span>
+                    <div><h4>Conveyor speed</h4><p id="conveyorSpeedState">--</p></div>
+                    <span class="status-pill" id="servoAnglePill" data-tone="neutral">Servo --</span>
+                  </article>
+                </div>
+              </section>
+
+              <aside class="panel panel-span-4">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Safety</span><h3>Emergency controls</h3></div>
+                </header>
+                <div class="safety-panel">
+                  <div class="safety-state" id="safetyState" data-tone="neutral">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <div><strong>Safety status pending</strong><span>Awaiting control status</span></div>
+                  </div>
+                  <button class="button button-danger button-block" type="button" data-control-action="emergency" onclick="emergencyStop()">
+                    <i class="fa-solid fa-hand"></i> Activate emergency stop
+                  </button>
+                  <button class="button button-warning button-block" type="button" data-control-action="resume" onclick="resumeSystem()">
+                    <i class="fa-solid fa-rotate-left"></i> Resume system
+                  </button>
+                  <p class="field-hint">Physical E-stop must remain the primary safety device. Software stop is a secondary control.</p>
+                </div>
+              </aside>
+
+              <section class="panel panel-span-12">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Reject coordination</span><h3>Queue and fault counters</h3></div>
+                  <button class="button button-secondary button-small" type="button" onclick="resetRejectQueue()">
+                    <i class="fa-solid fa-broom"></i> Reset queue
+                  </button>
+                </header>
+                <div class="counter-grid">
+                  <div><span>Queue depth</span><strong id="queueDepthLarge">0</strong></div>
+                  <div><span>Pending entry</span><strong id="pendingEntriesLarge">0</strong></div>
+                  <div><span>Rejects fired</span><strong id="rejectsFired">0</strong></div>
+                  <div><span>Reject failures</span><strong id="rejectFailures">0</strong></div>
+                  <div><span>Queue timeouts</span><strong id="queueTimeouts">0</strong></div>
+                  <div><span>Faults</span><strong id="faultCountLarge">0</strong></div>
+                </div>
+                <p class="panel-caption" id="lastActionText">No hardware action recorded.</p>
+              </section>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-hardware-status" data-page="hardware-status">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Integration</span>
+                <h2>Hardware status</h2>
+                <p>Controller mode, serial connection, safety policy, and bench simulation.</p>
+              </div>
+              <div class="page-actions">
+                <button class="button button-secondary" type="button" onclick="fetchHardwareConfig()">
+                  <i class="fa-solid fa-rotate"></i> Refresh
+                </button>
+              </div>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Controller</span><h3>Hardware posture</h3></div>
+                  <span class="status-pill" id="hardwarePosturePill" data-tone="neutral">Checking</span>
+                </header>
+                <div class="status-grid">
+                  <div class="status-tile"><span>Mode</span><strong id="hardwareModeDetail">--</strong></div>
+                  <div class="status-tile"><span>Connection</span><strong id="hardwareConnectionDetail">--</strong></div>
+                  <div class="status-tile"><span>Serial port</span><strong id="hardwarePortDetail">--</strong></div>
+                  <div class="status-tile"><span>Baud rate</span><strong id="hardwareBaudDetail">--</strong></div>
+                  <div class="status-tile"><span>Invalid policy</span><strong id="hardwareInvalidPolicy">--</strong></div>
+                  <div class="status-tile"><span>Serial loss policy</span><strong id="hardwareSerialPolicy">--</strong></div>
+                </div>
+                <div class="button-row">
+                  <button class="button button-primary" type="button" onclick="connectHardware()">
+                    <i class="fa-solid fa-plug"></i> Connect
+                  </button>
+                  <button class="button button-secondary" type="button" onclick="disconnectHardware()">
+                    <i class="fa-solid fa-plug-circle-xmark"></i> Disconnect
+                  </button>
+                  <button class="button button-secondary" type="button" onclick="resetRejectQueue()">
+                    <i class="fa-solid fa-broom"></i> Reset reject queue
+                  </button>
+                </div>
+              </section>
+
+              <aside class="panel panel-span-4">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Configuration</span><h3>Connection settings</h3></div>
+                </header>
+                <div class="form-stack">
+                  <label class="field">
+                    <span>Hardware mode</span>
+                    <input class="input" id="hardwareModeInput" type="text" disabled />
+                  </label>
+                  <label class="field">
+                    <span>Serial port</span>
+                    <input class="input" id="hardwarePortInput" type="text" placeholder="COM5" />
+                  </label>
+                  <label class="field">
+                    <span>Baud rate</span>
+                    <input class="input" id="hardwareBaudInput" type="number" min="1" step="1" />
+                  </label>
+                  <label class="field">
+                    <span>Invalid policy</span>
+                    <select class="input" id="hardwareInvalidPolicyInput">
+                      <option value="pass_through">Pass through</option>
+                      <option value="reject">Reject</option>
+                      <option value="stop_conveyor">Stop conveyor</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Serial loss policy</span>
+                    <select class="input" id="hardwareSerialLossInput">
+                      <option value="stop_conveyor">Stop conveyor</option>
+                      <option value="log_only">Log only</option>
+                    </select>
+                  </label>
+                  <button class="button button-primary button-block" type="button" onclick="saveHardwareConfig()">
+                    <i class="fa-solid fa-floppy-disk"></i> Save hardware settings
+                  </button>
+                  <p class="field-hint">Changing hardware mode requires an application restart.</p>
+                </div>
+              </aside>
+
+              <section class="panel panel-span-12">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Bench test</span><h3>Simulation inputs</h3></div>
+                  <span class="status-pill" id="simulationModePill" data-tone="neutral">Simulation</span>
+                </header>
+                <div class="callout" id="simulationNote">
+                  <i class="fa-solid fa-flask"></i>
+                  <p>Sensor and E-stop injection is only allowed when the controller is in simulation mode.</p>
+                </div>
+                <div class="button-row">
+                  <button class="button button-secondary" id="simEntryBtn" type="button" onclick="injectSimulationSensor('entry', true)">
+                    <i class="fa-solid fa-arrow-right"></i> Trigger entry sensor
+                  </button>
+                  <button class="button button-secondary" id="simRejectBtn" type="button" onclick="injectSimulationSensor('reject', true)">
+                    <i class="fa-solid fa-arrow-down"></i> Trigger reject sensor
+                  </button>
+                  <button class="button button-danger" id="simEstopBtn" type="button" onclick="injectSimulationEstop(true)">
+                    <i class="fa-solid fa-hand"></i> Inject E-stop
+                  </button>
+                  <button class="button button-warning" id="simClearEstopBtn" type="button" onclick="injectSimulationEstop(false)">
+                    <i class="fa-solid fa-rotate-left"></i> Clear injected E-stop
+                  </button>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-ros-status" data-page="ros-status">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Integration</span>
+                <h2>ROS 2 status</h2>
+                <p>Bridge availability and integration readiness for external robotics systems.</p>
+              </div>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Bridge</span><h3>ROS 2 integration</h3></div>
+                  <span class="status-pill" data-tone="warning">Not configured</span>
+                </header>
+                <div class="empty-state">
+                  <span class="empty-icon"><i class="fa-solid fa-diagram-project"></i></span>
+                  <h3>No ROS 2 bridge in this build</h3>
+                  <p>The current backend does not expose ROS 2 topics, services, or bridge health. This page will remain a status placeholder until a ROS integration layer is added.</p>
+                  <a class="button button-secondary" href="#hardware-status" data-page-link="hardware-status">
+                    <i class="fa-solid fa-server"></i> View hardware status
+                  </a>
+                </div>
+              </section>
+
+              <aside class="panel panel-span-4">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Readiness</span><h3>Integration checklist</h3></div>
+                </header>
+                <div class="checklist">
+                  <div><span class="status-dot" data-tone="warning"></span><p><strong>ROS 2 bridge</strong><span>Not implemented</span></p></div>
+                  <div><span class="status-dot" data-tone="warning"></span><p><strong>Topic endpoints</strong><span>Not exposed</span></p></div>
+                  <div><span class="status-dot" data-tone="warning"></span><p><strong>Bridge health</strong><span>Unavailable</span></p></div>
+                  <div><span class="status-dot" data-tone="good"></span><p><strong>Hardware control</strong><span>Available through native API</span></p></div>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <section class="app-page" id="page-calibration-settings" data-page="calibration-settings">
+            <div class="page-intro">
+              <div>
+                <span class="eyebrow">Measurement setup</span>
+                <h2>Calibration &amp; settings</h2>
+                <p>Product specification, camera scale, model confidence, and measurement window.</p>
+              </div>
+              <div class="page-actions">
+                <button class="button button-primary" type="button" onclick="saveCalibrationSettings()">
+                  <i class="fa-solid fa-floppy-disk"></i> Save calibration
+                </button>
+              </div>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel panel-span-8">
+                <header class="panel-head">
+                  <div><span class="eyebrow">Inspection configuration</span><h3>Height measurement</h3></div>
+                  <span class="status-pill" id="calibrationStatusPill" data-tone="neutral">Checking</span>
+                </header>
+                <div class="form-grid">
+                  <label class="field">
+                    <span>Target height (mm)</span>
+                    <input class="input" id="targetHeight" type="number" step="0.001" min="0.001" />
+                  </label>
+                  <label class="field">
+                    <span>Tolerance (mm)</span>
+                    <input class="input" id="toleranceMm" type="number" step="0.001" min="0" />
+                  </label>
+                  <label class="field field-wide">
+                    <span>Pixels per mm</span>
+                    <input class="input" id="pixelsPerMm" type="number" step="0.0001" min="0" />
+                  </label>
+                  <label class="field">
+                    <span>Trigger X (px)</span>
+                    <input class="input" id="triggerX" type="number" step="1" min="1" />
+                  </label>
+                  <label class="field">
+                    <span>Measurement zone (px)</span>
+                    <input class="input" id="measurementZone" type="number" step="1" min="0" />
+                  </label>
+                  <label class="field">
+                    <span>Minimum confidence</span>
+                    <input class="input" id="minConfidence" type="number" step="0.01" min="0" max="1" />
+                  </label>
+                  <label class="field">
+                    <span>Height samples</span>
+                    <input class="input" id="minHeightSamples" type="number" step="1" min="1" />
+                  </label>
+                  <label class="field">
+                    <span>Minimum box height (px)</span>
+                    <input class="input" id="minBoxHeight" type="number" step="1" min="1" />
+                  </label>
+                  <label class="field">
+                    <span>Max sample variation</span>
+                    <input class="input" id="maxSampleVariation" type="number" step="0.01" min="0.001" />
+                  </label>
+                </div>
+                <p class="inline-alert" id="calibrationStatus" role="status"></p>
+              </section>
+
+              <aside class="workspace-side">
+                <section class="panel compact-panel">
+                  <header class="panel-head">
+                    <div><span class="eyebrow">Reference</span><h3>Calibration summary</h3></div>
+                  </header>
+                  <div class="status-list">
+                    <div class="status-row"><span>State</span><strong id="calibrationStateDetail">--</strong></div>
+                    <div class="status-row"><span>Scale</span><strong id="calibrationScaleDetail">--</strong></div>
+                    <div class="status-row"><span>Reference height</span><strong id="calibrationReferenceHeight">--</strong></div>
+                    <div class="status-row"><span>Reference pixels</span><strong id="calibrationReferencePixels">--</strong></div>
+                    <div class="status-row"><span>Target band</span><strong id="calibrationBandDetail">--</strong></div>
+                  </div>
+                </section>
+
+                <section class="panel compact-panel">
+                  <header class="panel-head">
+                    <div><span class="eyebrow">Settings</span><h3>Hardware &amp; reports</h3></div>
+                  </header>
+                  <div class="stacked-controls">
+                    <a class="button button-secondary button-block" href="#hardware-status" data-page-link="hardware-status">
+                      <i class="fa-solid fa-server"></i> Hardware configuration
+                    </a>
+                    <a class="button button-secondary button-block" href="#inspection-history" data-page-link="inspection-history">
+                      <i class="fa-solid fa-file-pdf"></i> Report export
+                    </a>
+                  </div>
+                  <div class="callout callout-warning">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <p>Current configuration values must be validated against the physical camera and fixture before production use.</p>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast app-toast" id="errorToast" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="toast-header">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <strong>System notice</strong>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+      <div class="toast-body">Unable to complete request.</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script>requireAuth();</script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  </body>
+</html>

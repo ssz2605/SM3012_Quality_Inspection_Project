@@ -1,0 +1,9 @@
+.codeboarding/
+.venv/
+
+__pycache__/
+*.pyc
+config.json
+hardware.json
+Production_DB.db
+logs/

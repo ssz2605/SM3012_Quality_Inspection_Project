@@ -1,0 +1,8 @@
+flask==2.3.2
+ultralytics
+opencv-python-headless
+numpy
+pyserial>=3.5
+reportlab
+matplotlib
+flask-cors
