@@ -1,0 +1,4 @@
+﻿string batch_id
+---
+bool success
+string message

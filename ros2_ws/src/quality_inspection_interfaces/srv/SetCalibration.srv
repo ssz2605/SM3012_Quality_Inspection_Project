@@ -1,0 +1,6 @@
+﻿float32 target_height_mm
+float32 tolerance_mm
+float32 pixels_per_mm
+---
+bool success
+string message

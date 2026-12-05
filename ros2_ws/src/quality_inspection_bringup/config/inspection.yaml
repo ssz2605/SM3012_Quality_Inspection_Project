@@ -1,0 +1,15 @@
+﻿inspection_node:
+  ros__parameters:
+    target_height_mm: 50.0
+    tolerance_mm: 1.0
+    min_samples: 5
+
+spc_node:
+  ros__parameters:
+    subgroup_size: 5
+
+hardware_interface_node:
+  ros__parameters:
+    mode: simulation
+    serial_port: ""
+    baud_rate: 115200

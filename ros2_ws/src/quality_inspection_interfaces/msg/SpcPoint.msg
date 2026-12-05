@@ -1,0 +1,8 @@
+﻿builtin_interfaces/Time stamp
+string chart_type
+uint32 subgroup_index
+float32 value
+float32 center_line
+float32 upper_control_limit
+float32 lower_control_limit
+bool out_of_control

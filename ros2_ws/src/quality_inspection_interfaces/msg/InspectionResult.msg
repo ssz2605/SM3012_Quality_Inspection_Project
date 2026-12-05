@@ -1,0 +1,8 @@
+﻿builtin_interfaces/Time stamp
+uint32 track_id
+string status
+float32 measured_height_mm
+float32 target_height_mm
+float32 tolerance_mm
+bool within_tolerance
+string reason
