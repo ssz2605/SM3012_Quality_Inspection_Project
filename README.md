@@ -1,4 +1,4 @@
-# SM3012 Quality Inspection Project
+﻿# SM3012 Quality Inspection Project
 
 This repository contains our SM3012 (Advanced Cyber Physical Systems) project: an automated quality inspection and batch monitoring system for products moving on a conveyor.
 
@@ -28,60 +28,27 @@ The inspection flow is:
 8. The dashboard shows live results, batch statistics, and X-bar / R charts.
 9. The reject mechanism acts only when the product reaches the reject station.
 
-## System Flow
+## Inspection Workflow
 
-`mermaid
+```mermaid
 flowchart LR
     A[Product on conveyor] --> B[Camera capture]
     B --> C[YOLOv8 detection and tracking]
     C --> D[Height measurement]
     D --> E[Pixel to mm calibration]
-    E --> F{Within tolerance?}
-    F -->|Yes| G[PASS]
-    F -->|No| H[REJECT]
-    F -->|Reading not reliable| I[INVALID]
-    G --> J[Save to SQLite / batch record]
+    E --> F{Decision}
+    F -->|Within tolerance| G[PASS]
+    F -->|Out of tolerance| H[REJECT]
+    F -->|Unreliable reading| I[INVALID]
+    G --> J[VisionSystem stores result in SQLite / batch state]
     H --> J
     I --> J
-    J --> K[Reject coordinator]
+    J --> K[RejectCoordinator queues/orders result]
     K --> L[Arduino hardware interface]
     L --> M[Conveyor and reject servo]
     J --> N[Quality Inspection Dashboard]
     N --> O[Batch monitor / SPC / reports]
-`
-
-## ROS 2 Backend
-
-ROS 2 Humble is the backend communication layer used in the project design. It separates the system into nodes so vision, inspection logic, SPC, storage, dashboard updates, and hardware control can be handled independently.
-
-`mermaid
-flowchart TB
-    CAM[Camera Node] -->|/inspection/measurement| VIS[Vision / Inspection Node]
-    VIS -->|/inspection/result| BATCH[Batch and Database Node]
-    VIS -->|/inspection/result| SPC[SPC Node]
-    VIS -->|/hardware/reject_command| HW[Hardware Interface Node]
-    SENSOR[Entry / Reject Sensors] --> HW
-    HW --> ARD[Arduino Controller]
-    ARD --> ACT[Conveyor + Reject Mechanism]
-    BATCH --> DB[(SQLite)]
-    SPC --> CHART[X-bar / R Charts]
-    DB --> DASH[Quality Inspection Dashboard]
-    CHART --> DASH
-`
-
-| ROS 2 part | Role in this project |
-|---|---|
-| Vision node | Publishes product measurement from the camera feed |
-| Inspection node | Applies tolerance rules and publishes PASS/REJECT/INVALID |
-| Batch/database node | Stores results and updates batch counts |
-| SPC node | Calculates X-bar and R values from valid subgroups |
-| Hardware interface node | Sends conveyor/reject commands and reads sensor status |
-| Dashboard bridge | Provides live status and records to the dashboard |
-| Topics | Carry measurements, results, batch status, SPC points, and hardware status |
-| Services | Handle start/stop, calibration updates, and reset actions |
-
-The ROS 2 workspace layout is in [
-os2_ws/](ros2_ws/) and the backend design is documented in [docs/ROS2_BACKEND.md](docs/ROS2_BACKEND.md).
+```
 
 ## Main Features
 
@@ -91,7 +58,7 @@ os2_ws/](ros2_ws/) and the backend design is documented in [docs/ROS2_BACKEND.md
 - PASS, REJECT, and INVALID decision logic
 - Batch-wise counts and quality statistics
 - X-bar and R charts for process monitoring
-- ROS 2 backend structure for node-based communication
+- Optional ROS 2 bridge for observing inspection/hardware state and issuing supported control commands
 - Hardware interface for conveyor and reject control
 - SQLite storage and inspection reports
 - Simulation mode for testing without physical hardware
@@ -109,9 +76,78 @@ Related files:
 - [hardware.arduino.example.json](hardware.arduino.example.json)
 - [hardware.example.json](hardware.example.json)
 
+## ROS 2 Backend
+
+The repository includes a ROS 2 workspace under `ros2_ws/` with an implemented in-process bridge in `ros2_ws/src/quality_inspection_core`. The `application_bridge` executable starts the existing Flask dashboard/backend and attaches the `quality_inspection_backend` ROS node inside the same process.
+
+This bridge observes existing inspection state; it does not duplicate inspection decisions, create a second camera loop, own the serial connection, or write separate database records. `VisionSystem` remains the source of inspection decisions and database writes, and `RejectCoordinator` remains the owner of product ordering and sensor-triggered reject-station actuation.
+
+ROS startup is opt-in. Normal operation remains:
+
+```powershell
+python app.py
+```
+
+To run the ROS-enabled application bridge (when a ROS 2 environment is available):
+
+```bash
+export SM3012_ROS_ENABLED=1
+ros2 run quality_inspection_core application_bridge
+```
+
+On Windows PowerShell, set the environment variable before running the bridge in the appropriate ROS-enabled environment.
+
+```mermaid
+flowchart TB
+    subgraph App[Existing Flask application process]
+        VS[VisionSystem<br/>camera, detection, decision, SQLite writes]
+        RC[RejectCoordinator<br/>queue/order and sensor-triggered reject]
+        HW[HardwareController<br/>Arduino/simulation interface]
+        BR[RosBackendBridge / quality_inspection_backend node]
+        VS -->|inspection listener| BR
+        RC -->|status/counters| BR
+        HW -->|status/commands| BR
+        BR -->|set_calibration / reset / conveyor / e-stop / resume| VS
+        BR --> RC
+        BR --> HW
+    end
+
+    BR -->|publishes| T1[/inspection/measurement/]
+    BR -->|publishes| T2[/inspection/result/]
+    BR -->|publishes| T3[/batch/status/]
+    BR -->|publishes| T4[/hardware/status/]
+    S1[/inspection/set_calibration/] --> BR
+    S2[/batch/reset/] --> BR
+    S3[/hardware/set_conveyor/] --> BR
+    S4[/hardware/emergency_stop/] --> BR
+    S5[/hardware/resume/] --> BR
+    S6[/hardware/reset_reject_queue/] --> BR
+```
+
+### Implemented ROS 2 interfaces
+
+| Interface | Type | Purpose |
+|---|---|---|
+| `/inspection/measurement` | `quality_inspection_interfaces/msg/Measurement` topic | Publishes completed inspection measurement fields from the existing VisionSystem result. |
+| `/inspection/result` | `quality_inspection_interfaces/msg/InspectionResult` topic | Publishes the existing PASS/REJECT/INVALID decision result. |
+| `/batch/status` | `quality_inspection_interfaces/msg/BatchStatus` topic | Publishes batch counters from the existing coordinator state. |
+| `/hardware/status` | `quality_inspection_interfaces/msg/HardwareStatus` topic | Publishes hardware/controller status from the existing controller. |
+| `/inspection/set_calibration` | `quality_inspection_interfaces/srv/SetCalibration` service | Saves/applies calibration through existing application logic. |
+| `/batch/reset` | `quality_inspection_interfaces/srv/ResetBatch` service | Resets the in-memory reject queue while retaining existing database records. |
+| `/hardware/set_conveyor` | `std_srvs/srv/SetBool` service | Requests conveyor start/stop through the existing hardware controller and reports actual acceptance. |
+| `/hardware/emergency_stop` | `std_srvs/srv/Trigger` service | Latches the existing emergency-stop behavior. |
+| `/hardware/resume` | `std_srvs/srv/Trigger` service | Requests the existing guarded resume behavior. |
+| `/hardware/reset_reject_queue` | `std_srvs/srv/Trigger` service | Clears the existing reject queue. |
+
+Notes:
+
+- The interface package also defines `SpcPoint`, but the bridge does not publish invented SPC values.
+- No `/fire_gate` service is provided; reject actuation remains owned by the existing `RejectCoordinator` on the reject-sensor path.
+- The ROS 2 workspace and interface definitions are in [`ros2_ws/`](ros2_ws/). Backend details are documented in [docs/ROS2_BACKEND.md](docs/ROS2_BACKEND.md).
+
 ## Repository Structure
 
-`	ext
+```text
 .
 |-- app.py                         Flask dashboard/app entry point
 |-- best.pt                        YOLO model
@@ -119,10 +155,11 @@ Related files:
 |-- config.example.json            Example calibration settings
 |-- hardware.example.json          Example simulation hardware config
 |-- hardware.arduino.example.json  Example Arduino hardware config
-|-- ros2_ws/                       ROS 2 backend workspace
-|   -- src/
-|       |-- quality_inspection_interfaces/
-|       -- quality_inspection_bringup/
+|-- ros2_ws/                       ROS 2 workspace
+|   `-- src/
+|       |-- quality_inspection_interfaces/  ROS 2 msg/srv definitions
+|       |-- quality_inspection_core/        In-process ROS bridge (application_bridge)
+|       `-- quality_inspection_bringup/     Launch/config package
 |-- arduino/                       Arduino controller firmware
 |-- vision/                        Detection, calibration, streaming
 |-- hardware/                      Hardware interface and reject coordination
@@ -131,66 +168,70 @@ Related files:
 |-- templates/                     Dashboard pages
 |-- static/                        CSS and JavaScript
 |-- tests/                         Automated tests
--- docs/                          Project documentation
-`
+`-- docs/                          Project documentation
+```
 
 ## Setup
 
 ### 1. Install Python dependencies
 
-`powershell
+```powershell
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
-`
+```
 
 ### 2. Create local config files
 
-`powershell
+```powershell
 Copy-Item config.example.json config.json
 Copy-Item hardware.example.json hardware.json
-`
+```
 
-Use hardware.arduino.example.json as the starting point when connecting Arduino hardware.
+Use `hardware.arduino.example.json` as the starting point when connecting Arduino hardware.
 
 ### 3. Calibrate the measurement
 
-`powershell
+```powershell
 python -m vision.calibrate --image reference.jpg --height-mm 50 --top-y 120 --bottom-y 220
-`
+```
 
-### 4. ROS 2 workspace
+### 4. ROS 2 workspace (optional)
 
-`ash
+The ROS 2 bridge is optional. Normal `python app.py` runs without ROS.
+
+When a ROS 2 environment is available, build the workspace:
+
+```bash
 cd ros2_ws
 colcon build
 source install/setup.bash
-`
+```
 
-The ROS 2 package layout and message/service design are in [
-os2_ws/](ros2_ws/).
+ROS build/service discovery and physical hardware checks were not run in this environment because WSL access was unavailable.
 
 ## Run
 
-`powershell
+```powershell
 python app.py
-`
+```
 
 Open:
 
-`	ext
+```text
 http://127.0.0.1:5000
-`
+```
 
 ## Tests
 
-`powershell
+```powershell
 python -m unittest discover -s tests -v
-`
+```
 
 ## Notes
 
-- est.pt should be present in the project root.
-- config.json, hardware.json, logs, and the local SQLite database are kept out of Git.
+- `best.pt` should be present in the project root.
+- `config.json`, `hardware.json`, logs, and the local SQLite database are kept out of Git.
 - Simulation mode can be used when the conveyor hardware is not connected.
 - Physical hardware should be tested carefully before real operation.
+- The ROS 2 bridge is opt-in (`SM3012_ROS_ENABLED=1`) and was not validated with ROS build/service discovery or physical hardware in this environment because WSL access was unavailable.
